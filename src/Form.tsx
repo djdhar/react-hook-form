@@ -1,14 +1,15 @@
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useEffect, useRef } from "react"
+import { AutoAdvanceProvider } from "./AutoAdvanceContext"
+import { AutoAdvanceField } from "./AutoAdvanceField"
 
 // ✅ Define schema with Zod
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
-  otp: z.string().length(6, "OTP must be exactly 6 digits").regex(/^\d+$/, "OTP must be numeric"),
+  otp: z.string().length(6, "OTP must be exactly 6 digits"),
 })
 
 // ✅ Infer TypeScript type from schema
@@ -18,31 +19,30 @@ export default function Form() {
   const {
     register,
     handleSubmit,
-    watch,
+    // watch,
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(formSchema),
   })
-  const passwordRef = useRef<HTMLInputElement | null>(null)
 
   const onSubmit = (data: FormData) => {
     console.log("Form submitted:", data)
     alert(`Hello ${data.name}, your form ${JSON.stringify(data)} is valid!`)
   }
 
-  const otpValue = watch("otp")
-    // ✅ Auto-focus password field when OTP is valid
-    useEffect(() => {
-        if (otpValue && otpValue.length === 6 && !errors.otp) {
-          passwordRef.current?.focus()
-        }
-      }, [otpValue, errors.otp])
+//   const otpValue = watch("otp")
+//     // ✅ Auto-focus password field when OTP is valid
+//     useEffect(() => {
+//         if (otpValue && otpValue.length === 6 && !errors.otp) {
+//           passwordRef.current?.focus()
+//         }
+//       }, [otpValue, errors.otp])
 
 
   return (
     <div className="max-w-md mx-auto mt-10 p-6 bg-white shadow-md rounded-lg">
       <h1 className="text-2xl font-bold mb-4">Sign Up</h1>
-
+      <AutoAdvanceProvider>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Name Field */}
         <div>
@@ -73,12 +73,13 @@ export default function Form() {
         {/* OTP Field */}
         <div>
           <label className="block text-sm font-medium">OTP</label>
-          <input
+          <AutoAdvanceField
             type="text"
+            name="otp"
+            validate={(value) => /^\d{6}$/.test(value)}
             maxLength={6}
             inputMode="numeric"
-            pattern="[0-9]*"
-            {...register("otp")}
+            register={register("otp")}
             onInput={(e) => {
                 e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "")
             }}
@@ -95,10 +96,6 @@ export default function Form() {
           <input
             type="password"
             {...register("password")}
-            ref={(el) => {
-                register("password").ref(el) // hook form binding
-                passwordRef.current = el // store ref for focus
-              }}
             className="mt-1 block w-full p-2 border rounded-md"
           />
           {errors.password && (
@@ -114,6 +111,7 @@ export default function Form() {
           Submit
         </button>
       </form>
+      </AutoAdvanceProvider>
     </div>
   )
 }
